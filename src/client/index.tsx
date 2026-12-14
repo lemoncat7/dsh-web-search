@@ -3,7 +3,6 @@
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PropsLocale, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
@@ -40,7 +39,12 @@ function installSettingsStyles(): void {
   document.head.append(style)
 }
 
+// DSH 0.3 provides this keyed slot. The 0.2 build types only declare the legacy tab.
 declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface SlotMap {
+    'plugins.bundle.config': { kind: 'keyed'; scope: 'root'; owner: { readonly view: 'page' | 'summary' } }
+  }
+
   interface LocaleNamespaceMap {
     /** Copy for the multi-provider web-search settings card. */
     'lemoncat7-web-search': WebSearchMultiLocaleKey
@@ -107,6 +111,11 @@ export const inject = ['slots', 'locale']
 export function apply(ctx: ClientContext): void {
   installSettingsStyles()
   ctx.effect(() => ctx.locale.register(LOCALE_NAMESPACE, { zh, en }), 'lemoncat7-web-search: dictionaries')
+  ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+    name: 'plugins.bundle.config',
+    key: '@lemoncat7/dsh-web-search',
+    locale: LOCALE_NAMESPACE,
+  }, MultiSearchSettingsCard))
   ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
     name: 'settings.plugins.tab',
     id: 'lemoncat7-web-search',
@@ -117,7 +126,7 @@ export function apply(ctx: ClientContext): void {
 
 /** Multi-provider form backed by the plugin's same-origin Host route. */
 export function MultiSearchSettingsCard({ t }: PropsLocale<typeof LOCALE_NAMESPACE>) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const [snapshot, setSnapshot] = useState<SettingsSnapshot>()
   const [draft, setDraft] = useState<SearchConfig>()
   const [apiKey, setApiKey] = useState('')
@@ -180,7 +189,7 @@ export function MultiSearchSettingsCard({ t }: PropsLocale<typeof LOCALE_NAMESPA
   }
 
   return (
-    <li className={`dsh-plugin-settings dsh-web-search-settings${open ? ' is-open' : ''}`}>
+    <section className={`dsh-plugin-settings dsh-web-search-settings${open ? ' is-open' : ''}`}>
       <button type="button" className="dsh-web-search-settings__header" aria-expanded={open} aria-label={t(open ? 'card.collapse' : 'card.expand')} onClick={() => { setOpen(value => !value) }}>
         <span className="dsh-web-search-settings__copy"><strong>{t('card.name')}</strong><small>{t('card.description')}</small></span>
         <span className="dsh-web-search-settings__summary" data-dirty={dirty || apiKey !== '' ? 'true' : 'false'}>{dirty || apiKey !== '' ? t('status.unsaved') : draft === undefined ? t('status.loading') : draft.provider}<i aria-hidden="true" /></span>
@@ -195,7 +204,7 @@ export function MultiSearchSettingsCard({ t }: PropsLocale<typeof LOCALE_NAMESPA
                 <option value="brave">{t('provider.brave')}</option>
                 <option value="gemini">{t('provider.gemini')}</option>
               </SelectField>
-              <TextField label={t('field.timeout')} type="number" value={String(draft.requestTimeoutMs)} onChange={value => { edit({ ...draft, requestTimeoutMs: Number(value) }) }} hint={t('field.timeoutHint')} />
+              <TextField label={t('field.timeout')} type="number" step={1000} min={1000} max={55000} value={String(draft.requestTimeoutMs)} onChange={value => { edit({ ...draft, requestTimeoutMs: Number(value) }) }} hint={t('field.timeoutHint')} />
             </div>
             <ProviderFields t={t} draft={draft} snapshot={snapshot} apiKey={apiKey} setApiKey={(value) => { setApiKey(value); setDirty(true); setTestResult(undefined); setError(undefined) }} edit={edit} />
           </>}
@@ -208,7 +217,7 @@ export function MultiSearchSettingsCard({ t }: PropsLocale<typeof LOCALE_NAMESPA
             <button type="button" style={{ ...primaryButton, ...(!dirty || saving || testing || !valid(draft) ? disabledButton : {}) }} disabled={!dirty || saving || testing || !valid(draft)} onClick={() => { void save() }}>{t(saving ? 'action.saving' : 'action.save')}</button>
           </div>
       </div> : null}
-    </li>
+    </section>
   )
 }
 
@@ -276,8 +285,8 @@ function ProviderFields(props: { t: TranslateNS<typeof LOCALE_NAMESPACE>; draft:
   </>
 }
 
-function TextField(props: { label: string; value: string; onChange: (value: string) => void; hint?: string; type?: 'text' | 'number'; first?: boolean }) {
-  return <label style={field(props.first)}><span style={label}>{props.label}</span><input style={input} type={props.type ?? 'text'} value={props.value} onChange={event => { props.onChange(event.target.value) }} />{props.hint === undefined ? null : <span style={hint}>{props.hint}</span>}</label>
+function TextField(props: { label: string; value: string; onChange: (value: string) => void; hint?: string; type?: 'text' | 'number'; min?: number; max?: number; step?: number; first?: boolean }) {
+  return <label style={field(props.first)}><span style={label}>{props.label}</span><input style={input} type={props.type ?? 'text'} min={props.min} max={props.max} step={props.step} value={props.value} onChange={event => { props.onChange(event.target.value) }} />{props.hint === undefined ? null : <span style={hint}>{props.hint}</span>}</label>
 }
 
 function SelectField(props: { label: string; value: string; onChange: (value: string) => void; children: ReactNode; first?: boolean }) {
@@ -292,7 +301,7 @@ function PasswordField(props: { t: TranslateNS<typeof LOCALE_NAMESPACE>; provide
 }
 
 function valid(config: SearchConfig | undefined): boolean {
-  if (config === undefined || !Number.isInteger(config.requestTimeoutMs) || config.requestTimeoutMs < 1_000 || config.requestTimeoutMs > 55_000) return false
+  if (config === undefined || !Number.isInteger(config.requestTimeoutMs / 1_000) || config.requestTimeoutMs < 1_000 || config.requestTimeoutMs > 55_000) return false
   if (config.provider === 'searxng') {
     try {
       const url = new URL(config.searxng.baseURL)

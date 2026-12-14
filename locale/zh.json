@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "网页搜索",
+    "description": "选择搜索提供方，管理 API 密钥、超时和安全搜索。",
+    "detail": "locale/zh.md"
+  }
+}

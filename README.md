@@ -24,7 +24,7 @@ Only the selected provider receives each query. The plugin does not silently fan
 dsh plugin --profile web add @lemoncat7/dsh-web-search
 ```
 
-Open **Settings → Plugins → Plugin configuration → Web search** to choose a provider, store API credentials, test the draft configuration, and save it without restarting DSH.
+Open **Plugins → Installed → Web search** to choose a provider, store API credentials, test the draft configuration, and save it without restarting DSH.
 
 The default backend is keyless Chinese Wikipedia so a new installation can be verified immediately. Use SearXNG, Tavily, Brave, or Gemini for general web coverage.
 

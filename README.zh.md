@@ -33,7 +33,7 @@ npm pack --pack-destination dist
 dsh plugin --profile web add ./dist/lemoncat7-dsh-web-search-<version>.tgz
 ```
 
-安装后进入 **设置 → 插件 → 插件配置 → 联网搜索**。可以选择提供方、保存密钥、调整超时和安全搜索，并在保存前执行一次真实测试。
+安装后进入 **插件 → 已安装 → 网页搜索**。可以选择提供方、保存密钥、调整超时和安全搜索，并在保存前执行一次真实测试。
 
 默认启用无需密钥的中文 Wikipedia，保证插件安装后即可验证。若需要通用网页搜索，推荐部署 SearXNG 或配置 Tavily / Brave / Gemini。
 

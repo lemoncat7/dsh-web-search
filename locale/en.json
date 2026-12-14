@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Web search",
+    "description": "Choose a search provider and manage credentials, timeouts and safe search.",
+    "detail": "locale/en.md"
+  }
+}

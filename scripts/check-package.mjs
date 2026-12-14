@@ -26,6 +26,10 @@ for (const required of [
   'lib/index.js',
   'lib/index.d.ts',
   'lib/client.js',
+  'locale/zh.json',
+  'locale/en.json',
+  'locale/zh.md',
+  'locale/en.md',
   'deploy/searxng/compose.yml',
   'deploy/searxng/settings.yml',
   'docs/agent-installation.md',
@@ -44,5 +48,10 @@ for (const file of files) {
 const patch = await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8')
 assert.match(patch, /searchProvider: lemoncat7-search/)
 assert.match(patch, /name: '@lemoncat7\/dsh-web-search'/)
+
+const client = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
+assert.match(client, /name:\s*["']plugins\.bundle\.config["'],\s*key:\s*["']@lemoncat7\/dsh-web-search["']/)
+assert.match(client, /settings\.plugins\.tab/)
+assert.doesNotMatch(client, /settings\.section/)
 
 process.stdout.write(`PASS package contents (${String(files.size)} files)\n`)
